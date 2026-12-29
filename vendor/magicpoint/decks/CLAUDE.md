@@ -46,60 +46,8 @@ idioms already in use.
    toolchains ad hoc for a text edit — only render when you actually need to
    eyeball layout.
 
-## cc-meta — talking to other threads
+## Rules of the road
 
-`cc-meta` is on your PATH (run it with Bash, no setup). Output is JSON; all
-timestamps are epoch millis. You are one thread among many; `cc-meta` is how you
-see and coordinate with the others. Full reference: `cc-meta help`.
-
-```bash
-cc-meta whoami                        # YOUR {chatId, projectId} — who am I
-cc-meta projects                      # all project ids/names/working dirs
-cc-meta list                          # your inbox, newest first
-cc-meta list --filter running         # who's mid-turn right now
-cc-meta list --filter all --project <projectId> --limit 50
-cc-meta thread <chatId>               # one thread's state / cost / running info
-cc-meta messages <chatId>             # recent messages (capped; truncation marked)
-cc-meta msg <chatId> <messageId>      # one full message
-cc-meta last <chatId>                 # final answer + what prompted it
-cc-meta envoy <chatId> "question"     # ask ABOUT a thread — answered server-side
-                                      #   over the FULL transcript. PREFER this to
-                                      #   reading a long thread into your context.
-cc-meta search "query"                # substring search across recent threads
-```
-
-**Messaging / spawning other threads** (each starts a turn — costs from a shared
-6/min budget):
-
-```bash
-cc-meta send <chatId> "message" --note "why"        # message a thread
-cc-meta new <projectId> "kickoff" --name "title" --note "why"   # fresh thread
-cc-meta stop <chatId> --note "why"                  # abort a misdirected turn
-```
-
-**Waiting — prefer async, then END YOUR TURN** (never build a polling loop):
-
-```bash
-cc-meta wait --async <chatId> --note "why" [--ttl 3600]
-#   Registers a one-shot wake: when <chatId> next goes idle, cc starts a NEW
-#   turn on YOUR thread with the outcome. Fires ONCE — re-register to keep
-#   watching. {"alreadyIdle": true} => it already finished; just read it now.
-cc-meta wait <chatId> --last          # short BLOCKING wait (~110s) — inside a turn only
-cc-meta waits                         # your wake handles (check for missed/expired)
-```
-
-**Inbox hygiene:** `archive` / `star` / `rename` / labels
-(`labels`, `label-new`, `label-add`, `label-rm`) — tidy threads you spawn once
-their outcome is reported.
-
-### Rules of the road
-
-- **Refusals are answers, not errors.** `running` → the target is mid-turn:
-  `wait` then retry. `churn` → a todo-run owns it: hands off. `rate` → you hit
-  the 6/min cap: slow down. `self` → you targeted your own thread.
-- **Long kickoff/message text goes via a file, not an inline arg** — backticks
-  and `$()` in an inline `cc-meta … "…"` argument get shell-substituted and
-  corrupt the message.
 - **Blocked on a user decision → notify + end your turn.** If you're waiting on
   the user (e.g. "merge this deck to main y/n?"), surface it via the
   `PushNotification` tool with a one-line ask, then stop — don't idle.

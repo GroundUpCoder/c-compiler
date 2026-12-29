@@ -66,7 +66,7 @@ two-sided edit**: implement the symbol *and* retire the test that pinned its abs
 
 `compiler.js` MUST work in both browser and Node.js environments. Never use `process.env`, `process.stderr`, `process.exit`, `process.hrtime`, or any other Node.js-specific API without a `typeof process !== 'undefined'` guard and a browser-compatible fallback. No environment variables — use compiler options and CLI flags instead.
 
-## Tickets & the work queue (`cc-meta ticket`)
+## Tickets & the work queue
 
 **🎯 THE PRIMARY EPIC (jku direct ruling, 2026-08-13): gamedev, full
 throttle — read `docs/GAMEDEV-EPIC.md` before selecting or filing work.
@@ -83,7 +83,7 @@ outranks everything. A queued Epic (CPython/cpython-clang + pygame) starts
 only when jku says.
 
 **The authoritative work queue is the cc ticket tracker** — per-project,
-DB-backed work items driven with the `cc-meta ticket` CLI. This repo's
+DB-backed work items. This repo's
 project is **c-compiler** (project id `019d77d8-f894-7d09-9099-4e747aa20bfb`).
 The old file-based queue (`todos/NNNN-<slug>.md` + `todos/queue.json` +
 `todos/queue.js`) was **retired 2026-07-30**; its open items were migrated
@@ -93,29 +93,22 @@ design docs now live in `docs/`, the completed items in `docs/archive/`
 `tools/githooks/` (see `docs/README.md`).
 
 - **Ticket numbers are per-project `#N`.** Reference tickets as `#N` in
-  commits and dev logs. A bare number is ambiguous across projects — pass
-  `--project 019d77d8-f894-7d09-9099-4e747aa20bfb` when addressing a ticket
-  by number; the full ticket id is unambiguous everywhere. Historical
+  commits and dev logs. A bare number is ambiguous across projects; the
+  full ticket id is unambiguous everywhere. Historical
   `docs/NNNN` citations resolve into `docs/archive/` or git history, not into
   the ticket tracker — the two id spaces are unrelated.
 - **Canonical flow** (there is no engine — the coordinator is the engine):
-  `cc-meta ticket next --project <id>` peeks the top READY ticket → spawn the
-  working thread → `cc-meta ticket claim <ref> --thread <chatId>` (atomic;
-  refuses an already-claimed ticket so two lanes can't double-drive one) →
-  do the work → `cc-meta ticket done <ref> --outcome "…" --commit <sha>`.
-  Abandon/reassign with `ticket release`; park with `ticket defer`; won't-do
-  with `ticket drop`.
-- **Filing work**: `cc-meta ticket create <projectId> --title … --body @file`
-  (markdown Goal/Plan/Acceptance body — the same shape the old item files
-  had). Ideas that aren't committed work yet stay in the design docs until
-  promoted.
+  take the top READY ticket → spawn the working thread → claim the ticket
+  (two lanes must not double-drive one) → do the work → mark it done with
+  its outcome and commit.
+- **Filing work**: a markdown Goal/Plan/Acceptance body — the same shape the
+  old item files had. Ideas that aren't committed work yet stay in the design
+  docs until promoted.
 - **Order + deps**: effective order is **priority bucket, then queue
-  position** (`ticket reorder` moves within a bucket). `--blocked-by` is the
+  position**. "Blocked by" is the
   HARD dependency (not ready until every listed ticket is done);
-  `--after` is the SOFT "best sequenced after" hint (never blocks).
-  View the queue with `cc-meta ticket list --project <id>` (blocked tickets
-  are marked, never hidden) or the cc Tickets tab.
-- 🔴 **`--difficulty light|medium|heavy` is MANDATORY on every ticket you
+  "after" is the SOFT "best sequenced after" hint (never blocks).
+- 🔴 **A difficulty (light, medium or heavy) is MANDATORY on every ticket you
   file.** The *tool* does not sort by it — the key is
   `projectId/priority/orderIndex` and no ordering path reads `difficulty` — but
   **a coordinator does, by hand.** Standing policy (jku, 2026-08-02): weight is
@@ -125,20 +118,15 @@ design docs now live in `docs/`, the completed items in `docs/archive/`
   An **unlabeled** ticket cannot be sorted at all, so it silently sinks; 86 of
   222 ready tickets were unlabeled on 2026-08-02 because this line used to read
   "it never affects order" and every filer took that as "the field is
-  decorative". If you pick up an unlabeled ticket, run
-  `cc-meta ticket update <ref> --difficulty …` before you queue it — never
+  decorative". If you pick up an unlabeled ticket, label
+  it before you queue it — never
   guess silently, never skip it. Full policy: `~/git/meta/CLAUDE.md`, section
   "Task WEIGHT outranks priority"; rationale and census:
   `~/git/meta/notes/task-weight-policy-2026-08-02.md`.
-- 🔴 **`cc-meta ticket update <ref> --blocked-by <uuid>` IS A SILENT NO-OP.** It
-  returns `HTTP 400 {"error":"Nothing to update"}` **with `exit=0`**, so a loop
-  over N edges "succeeds" and sets **nothing**. Reproduced directly, 2026-08-04.
-  ✅ **The real verb is `cc-meta ticket block <ref> --hard <id,id,…>`.**
-  **Verify by RE-READING** — require the `blockedBy` count to equal the number of
-  edges you meant to set AND `derived.ready == false`. **Never accept an exit
-  code as proof of a mutation.** This is the concrete mechanism that made every
-  "recurring" pass in this repo die silently: the chain looked healthy because
-  the tool reported success.
+- 🔴 **After you set dependencies, verify by RE-READING** — require the
+  `blockedBy` count to equal the number of edges you meant to set AND
+  `derived.ready == false`. **Never accept an exit code as proof of a
+  mutation.**
 - 🔴 **Every ticket you queue needs a WRITTEN epic justification** (jku,
   2026-08-04): *"All work going forward should be justifiable in the context of
   the epic."* Put it in the kickoff and in the coordinator's state note.
@@ -182,9 +170,7 @@ that way:
   dismissing: a quality gap can still be epic-critical and urgent.
 - **P1 (default) — feature work, new capabilities, ports, enhancements.** New
   things and "make it better" work sit behind the bug backlog.
-- Set with `--priority 0` at `ticket create`, or `cc-meta ticket update <ref>
-  --priority 0` later. Don't silently demote an existing user-set priority;
-  when in doubt, ask.
+- Don't silently demote an existing user-set priority; when in doubt, ask.
 
 Check the ticket queue, the design docs, and the liability register before
 starting new work; reference tickets as `#N` in commits and dev logs.
